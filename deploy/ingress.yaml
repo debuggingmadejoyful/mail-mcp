@@ -1,0 +1,47 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mail-mcp
+  namespace: mail-mcp
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: mcp.hjoel.com
+      http:
+        paths:
+          - path: /mail
+            pathType: Prefix
+            backend:
+              service:
+                name: mail-mcp
+                port:
+                  number: 8080
+          - path: /.well-known/oauth-authorization-server/mail
+            pathType: Exact
+            backend:
+              service:
+                name: mail-mcp
+                port:
+                  number: 8080
+          - path: /.well-known/oauth-protected-resource/mail
+            pathType: Exact
+            backend:
+              service:
+                name: mail-mcp
+                port:
+                  number: 8080
+          - path: /.well-known/openid-configuration/mail
+            pathType: Exact
+            backend:
+              service:
+                name: mail-mcp
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+        - mcp.hjoel.com
+      secretName: mail-mcp-tls

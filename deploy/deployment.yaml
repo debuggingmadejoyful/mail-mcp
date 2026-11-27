@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mail-mcp
+  namespace: mail-mcp
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mail-mcp
+  template:
+    metadata:
+      labels:
+        app: mail-mcp
+    spec:
+      imagePullSecrets:
+        - name: registry-credentials
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 10001
+      containers:
+        - name: mail-mcp
+          image: ghcr.io/dovijoel/mail-mcp:PLACEHOLDER
+          env:
+            - name: STORE_DIR
+              value: /data
+            - name: MCP_HTTP_ADDR
+              value: 0.0.0.0:8080
+            - name: PUBLIC_URL
+              value: https://mcp.hjoel.com/mail
+            - name: ALLOW_WRITES
+              value: "true"
+            - name: MICROSOFT_DIRECTORY
+              value: consumers
+          envFrom:
+            - secretRef:
+                name: mail-mcp-secrets
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: app-tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mail-mcp-data
+        - name: app-tmp
+          emptyDir:
+            sizeLimit: 64Mi
